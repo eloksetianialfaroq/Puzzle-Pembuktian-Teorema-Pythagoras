@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="id">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Puzzle Teorema Pythagoras</title>
+  <style>
+    body {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      min-height: 100vh;
+      overflow-x: auto;
+      overflow-y: auto;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+    
+    html {
+      height: 100%;
+    }
+    
+    #app {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 16px;
+    }
+    
+    .header {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    
+    .main-title {
+      margin: 0 0 8px 0;
+      font-weight: 700;
+      color: #1a202c;
+      font-size: clamp(20px, 5vw, 28px); /* Responsif */
+    }
+    
+    .subtitle {
+      margin: 0;
+      font-weight: 400;
+      color: #1a202c;
+      font-size: clamp(14px, 3vw, 16px); /* Responsif */
+    }
+    
+    .content {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 0;
+    }
+    
+    .canvas-container {
+      position: relative;
+      border-radius: 12px;
+      overflow: hidden;
+      background: white;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+      max-width: 100%;
+      width: auto;
+      height: auto;
+    }
+    
+    #canvas {
+      display: block;
+      max-width: 100%;
+      height: auto;
+    }
+    
+    .explanation {
+      margin-top: 20px;
+      padding: 20px;
+      background: rgba(255, 255, 255, 0.9);
+      border-radius: 12px;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+      animation: fadeIn 0.5s ease-in-out;
+      font-size: clamp(14px, 3vw, 16px); /* Responsif */
+    }
+    
+    .explanation-content h3 {
+      margin: 0 0 15px 0;
+      color: #dddee2;
+      font-size: clamp(18px, 4vw, 20px); /* Responsif */
+      font-weight: 600;
+    }
+    
+    .explanation-content p {
+      margin: 8px 0;
+      color: #e8eaee;
+      line-height: 1.5;
+    }
+    
+    .explanation-content p strong {
+      color: #f7f8fb;
+      font-weight: 700;
+    }
+    
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    /* Media query untuk layar kecil */
+    @media (max-width: 768px) {
+      #app {
+        padding: 8px;
+      }
+      .canvas-container {
+        width: 100%;
+      }
+    }
+    .keterangan{
+      margin-left: 20px;
+      margin-right: 20px;
+      color: rgb(66, 18, 2);
+    }
+    .keteranganbawah{
+      margin-left: 20px;
+      margin-right: 20px;
+      color: rgb(3, 55, 39);
+    }
+  </style>
+ </head>
+ <body>
+  <div id="app">
+   <div class="header">
+    <h1 class="main-title">Puzzle Pembuktian Teorema Pythagoras</h1>
+  
+
+  </div>
+   <div class="keterangan">
+    <h3>Panduan Memainkan Puzzle Teorema Pythagoras:</h3>
+     <p>1. Fokus pada persegi 1, susunlah 4 segitiga siku-siku kedalam persegi
+            dengan menempatkan sudut siku-siku segitiga tepat di sudut Persegi,
+            sehinga persegi memiliki panjang sisi (a+b) </p>
+     <p>2. Fokus pada persegi 2, susunlah 4 segitiga siku-siku hingga
+          membentuk 2 persegipanjang dengan panjang b dan lebar a. Pastikan
+          salah satu sudut persegipanjang tersebut berada tepat pada sudut persegi</p>
+  </div>
+   <div class="content">
+    <div class="canvas-container">
+     <canvas id="canvas"></canvas>
+    </div>
+   </div>
+   <div id="explanation" class="explanation" style="display: none;">
+    <!-- <div class="explanation-content">
+     <h3>Penjelasan Teorema Pythagoras:</h3>
+     <p>• Luas persegi besar (a + b)² sama untuk kedua persegi.</p>
+     <p>• Di Persegi 1, setelah menyusun 4 segitiga, sisa daerah adalah persegi dengan sisi c, luas c².</p>
+     <p>• Di Persegi 2, sisa daerah adalah dua persegi kecil: satu dengan sisi a (luas a²) dan satu dengan sisi b (luas b²).</p>
+     <p><strong>Kesimpulan: c² = a² + b²</strong></p>
+    </div> -->
+   </div>
+  </div>
+  <script>
+
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    
+    // Ukuran segitiga (a=3, b=4, c=5 untuk contoh klasik)
+    let a = 3, b = 4, c = 5;
+    let scale = 60; // Skala awal, akan disesuaikan
+    
+    let triangles = [];
+    let draggedTriangle = null;
+    let offsetX = 0, offsetY = 0;
+    let squareSize = 0;
+    let lastTapTime = 0;
+
+    function initCanvas() {
+      // Hitung ukuran responsif berdasarkan viewport
+      const maxWidth = Math.min(window.innerWidth - 32, 800); // Maksimal 800px, kurangi padding
+      const availableHeight = window.innerHeight - 200; // Kurangi untuk header dan explanation
+      
+      // Sesuaikan scale agar muat
+      scale = Math.min(maxWidth / ((a + b) * 2 + 2), availableHeight / ((a + b) + 4.5)); // 2 persegi + spacing, tinggi persegi + segitiga
+      
+      squareSize = (a + b) * scale;
+      canvas.width = squareSize * 2 + 100; // Ruang untuk 2 persegi + spacing
+      canvas.height = squareSize + 300; // Ruang untuk segitiga di bawah
+      
+      const offsetX1 = 20;
+      const offsetY = 20;
+      const offsetX2 = offsetX1 + squareSize + 20;
+      const triangleStartY = offsetY + squareSize + 20;
+      
+      // Inisialisasi 8 segitiga (4 untuk setiap persegi)
+      triangles = [
+        { id: 1, points: [[0, 0], [a * scale, 0], [0, b * scale]], x: offsetX1 + 10, y: triangleStartY, rotation: 0, color: '#f093fb' },
+        { id: 2, points: [[0, 0], [a * scale, 0], [0, b * scale]], x: offsetX1 + 80, y: triangleStartY, rotation: 0, color: '#f5576c' },
+        { id: 3, points: [[0, 0], [a * scale, 0], [0, b * scale]], x: offsetX1 + 150, y: triangleStartY, rotation: 0, color: '#f093fb' },
+        { id: 4, points: [[0, 0], [a * scale, 0], [0, b * scale]], x: offsetX1 + 220, y: triangleStartY, rotation: 0, color: '#f5576c' },
+        { id: 5, points: [[0, 0], [a * scale, 0], [0, b * scale]], x: offsetX1 + 10, y: triangleStartY + 70, rotation: 0, color: '#f093fb' },
+        { id: 6, points: [[0, 0], [a * scale, 0], [0, b * scale]], x: offsetX1 + 80, y: triangleStartY + 70, rotation: 0, color: '#f5576c' },
+        { id: 7, points: [[0, 0], [a * scale, 0], [0, b * scale]], x: offsetX1 + 150, y: triangleStartY + 70, rotation: 0, color: '#f093fb' },
+        { id: 8, points: [[0, 0], [a * scale, 0], [0, b * scale]], x: offsetX1 + 220, y: triangleStartY + 70, rotation: 0, color: '#f5576c' }
+      ];
+      
+      // Gambar persegi
+      drawSquare(offsetX1, offsetY, squareSize, "Persegi 1");
+      drawSquare(offsetX2, offsetY, squareSize, "Persegi 2");
+      
+      // Gambar segitiga
+      drawTriangles();
+    }
+
+    function drawSquare(x, y, size, label) {
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(x, y, size, size);
+      ctx.strokeStyle = "#333333";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x, y, size, size);
+      ctx.fillStyle = "#333333";
+      ctx.font = `${Math.max(12, scale * 0.25)}px Arial`; // Responsif
+      ctx.textAlign = 'center';
+      ctx.fillText(label, x + size / 2, y - 5);
+    }
+
+    function drawTriangles() {
+      triangles.forEach(triangle => {
+        ctx.save();
+        ctx.translate(triangle.x, triangle.y);
+        ctx.rotate(triangle.rotation);
+        
+        ctx.fillStyle = triangle.color;
+        ctx.beginPath();
+        ctx.moveTo(triangle.points[0][0], triangle.points[0][1]);
+        triangle.points.forEach(point => ctx.lineTo(point[0], point[1]));
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = "#333333";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        
+        // Label sisi (responsif)
+        ctx.fillStyle = "#333333";
+        ctx.font = `bold ${Math.max(14, scale * 0.3)}px Arial`;
+        ctx.textAlign = 'center';
+        ctx.fillText('a', (triangle.points[0][0] + triangle.points[1][0]) / 2, triangle.points[0][1] - 5);
+        ctx.save();
+        ctx.translate(triangle.points[0][0] - 5, (triangle.points[0][1] + triangle.points[2][1]) / 2);
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillText('b', 0, 0);
+        ctx.restore();
+        const midX = (triangle.points[1][0] + triangle.points[2][0]) / 2;
+        const midY = (triangle.points[1][1] + triangle.points[2][1]) / 2;
+        ctx.save();
+        ctx.translate(midX, midY);
+        const angle = Math.atan2(triangle.points[2][1] - triangle.points[1][1], triangle.points[2][0] - triangle.points[1][0]);
+        ctx.rotate(angle);
+        ctx.fillText('c', 0, -3);
+        ctx.restore();
+        
+        ctx.restore();
+      });
+    }
+
+    function isPointInTriangle(px, py, triangle) {
+      const points = triangle.points.map(p => [
+        p[0] * Math.cos(triangle.rotation) - p[1] * Math.sin(triangle.rotation) + triangle.x,
+        p[0] * Math.sin(triangle.rotation) + p[1] * Math.cos(triangle.rotation) + triangle.y
+      ]);
+      const [x1, y1] = points[0], [x2, y2] = points[1], [x3, y3] = points[2];
+      const denominator = (y2 - y3) * (x1 - x3) + (x3 - x2) * (y1 - y3);
+      if (Math.abs(denominator) < 1e-10) return false;
+      const a = ((y2 - y3) * (px - x3) + (x3 - x2) * (py - y3)) / denominator;
+      const b = ((y3 - y1) * (px - x3) + (x1 - x3) * (py - y3)) / denominator;
+      const c = 1 - a - b;
+      return a >= 0 && b >= 0 && c >= 0;
+    }
+
+    function redraw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const offsetX1 = 20, offsetY = 20, offsetX2 = offsetX1 + squareSize + 20;
+      drawSquare(offsetX1, offsetY, squareSize, "Persegi 1");
+      drawSquare(offsetX2, offsetY, squareSize, "Persegi 2");
+      drawTriangles();
+      checkCompletion();
+    }
+
+    function isTriangleInSquare(triangle, squareX, squareY, size) {
+      const points = triangle.points.map(p => [
+        p[0] * Math.cos(triangle.rotation) - p[1] * Math.sin(triangle.rotation) + triangle.x,
+        p[0] * Math.sin(triangle.rotation) + p[1] * Math.cos(triangle.rotation) + triangle.y
+      ]);
+      let inside = 0;
+      points.forEach(([px, py]) => {
+        if (px >= squareX && px <= squareX + size && py >= squareY && py <= squareY + size) inside++;
+      });
+      return inside >= 2;
+    }
+
+    function checkCompletion() {
+      const offsetX1 = 20, offsetY = 20, offsetX2 = offsetX1 + squareSize + 20;
+      let inSquare1 = 0, inSquare2 = 0;
+      triangles.forEach(t => {
+        if (isTriangleInSquare(t, offsetX1, offsetY, squareSize)) inSquare1++;
+        if (isTriangleInSquare(t, offsetX2, offsetY, squareSize)) inSquare2++;
+      });
+      document.getElementById('explanation').style.display = (inSquare1 >= 4 && inSquare2 >= 4) ? 'block' : 'none';
+    }
+
+    // Event untuk drag-and-drop (mouse)
+    canvas.addEventListener('mousedown', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left, y = e.clientY - rect.top;
+      for (let i = triangles.length - 1; i >= 0; i--) {
+        if (isPointInTriangle(x, y, triangles[i])) {
+          draggedTriangle = triangles[i];
+          offsetX = x - draggedTriangle.x;
+          offsetY = y - draggedTriangle.y;
+          break;
+        }
+      }
+    });
+
+    canvas.addEventListener('mousemove', (e) => {
+      if (draggedTriangle) {
+        const rect = canvas.getBoundingClientRect();
+        draggedTriangle.x = e.clientX - rect.left - offsetX;
+        draggedTriangle.y = e.clientY - rect.top - offsetY;
+        redraw();
+      }
+    });
+
+    canvas.addEventListener('mouseup', () => draggedTriangle = null);
+
+    // Touch events untuk mobile
+    canvas.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      const rect = canvas.getBoundingClientRect();
+      const touch = e.touches[0];
+      const x = touch.clientX - rect.left, y = touch.clientY - rect.top;
+      const currentTime = new Date().getTime();
+      const tapLength = currentTime - lastTapTime;
+      for (let i = triangles.length - 1; i >= 0; i--) {
+        if (isPointInTriangle(x, y, triangles[i])) {
+          if (tapLength < 500 && tapLength > 0) {
+            triangles[i].rotation += Math.PI / 2; // Double tap untuk rotasi
+            redraw();
+          } else {
+            draggedTriangle = triangles[i];
+            offsetX = x - draggedTriangle.x;
+            offsetY = y - draggedTriangle.y;
+          }
+          break;
+        }
+      }
+      lastTapTime = currentTime;
+    });
+
+    canvas.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      if (draggedTriangle) {
+        const rect = canvas.getBoundingClientRect();
+        const touch = e.touches[0];
+        draggedTriangle.x = touch.clientX - rect.left - offsetX;
+        draggedTriangle.y = touch.clientY - rect.top - offsetY;
+        redraw();
+      }
+    });
+
+    canvas.addEventListener('touchend', (e) => {
+      e.preventDefault();
+      draggedTriangle = null;
+    });
+
+    // Double-click untuk rotasi (desktop)
+    canvas.addEventListener('dblclick', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left, y = e.clientY - rect.top;
+      triangles.forEach(t => {
+        if (isPointInTriangle(x, y, t)) t.rotation += Math.PI / 2;
+      });
+      redraw();
+    });
+
+    // Resize event untuk responsivitas
+    window.addEventListener('resize', () => {
+      initCanvas();
+      redraw();
+    });
+
+    // Inisialisasi
+    window.addEventListener('load', initCanvas);
+  </script>
+    <div class="keteranganbawah">
+     <p>Amatilah kedua persegi tersebut.
+            <br>
+            - Di persegi 1, sisa daerah berbentuk persegi dengan sisi c sehinga luasnya c² 
+             <br>
+            - Di Persegi 2, sisa daerah adalah dua persegi kecil: satu dengan sisi a (luas a²) dan satu dengan sisi b (luas b²). </p>
+     <p><strong>Kesimpulan: c² = a² + b²</strong></p>
+   </div>
+ </body>
+</html>
